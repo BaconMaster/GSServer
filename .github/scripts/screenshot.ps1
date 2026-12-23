@@ -46,8 +46,10 @@ $path = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter user.config -ErrorActio
   Where-Object { $_.FullName -match 'GS' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 Write-Host "Settings: $path"
 $config = [xml](Get-Content $path -Raw)
+# Settings are kept per mount type
+Write-Host ($config.SelectNodes('//userSettings/*').Name -join ', ')
 $values = @{ HomeWarning = 'False'; AxisTrackingLimit = '5'; LimitTracking = 'True'; HzLimitPark = 'True'; AxisHzTrackingLimit = '15' }
-foreach ($k in $values.Keys) { Set-Default $config 'GS.Server.Properties.SkyTelescope' $k $values[$k] }
+foreach ($k in $values.Keys) { Set-Default $config 'GS.Server.Properties.SkyTelescope.algGermanPolar' $k $values[$k] }
 $config.Save($path)
 Start-Process "$Build\GS.Server.exe" /autoconnect
 Start-Sleep 15
