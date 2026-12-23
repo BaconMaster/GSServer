@@ -869,4 +869,24 @@ along with this program.  If not, see<https://www.gnu.org/licenses/> .
     <system:String x:Key="lblHorizonSlew">ASCOM Slews</system:String>
     <system:String x:Key="ttHorizonSlew">Enable horizon limit for ASCOM slews</system:String>
     <system:String x:Key="btnHorizonSlew">Reject below horizon ASCOM slews</system:String>
+    <!--  Time left on the main screen  -->
+    <system:String x:Key="limNotTracking">Not tracking</system:String>
+    <system:String x:Key="limTimeLeft">{0} until the limit</system:String>
+    <system:String x:Key="limSetsIn">{0} until the target sets</system:String>
+    <system:String x:Key="limHoursMinutes">{0} h {1} min</system:String>
+    <system:String x:Key="limMinutes">{0} min</system:String>
+    <system:String x:Key="limUnderMinute">Under 1 min</system:String>
+    <system:String x:Key="limAt">At the limit</system:String>
+    <system:String x:Key="limHasSet">The target is below the horizon</system:String>
+    <system:String x:Key="limNone">No limit in the next 12 hours</system:String>
+    <system:String x:Key="limOff">Limits are off</system:String>
+    <system:String x:Key="limOffDetail">The mount won't warn you or stop on its own.</system:String>
+    <system:String x:Key="limStops">At {0} the mount stops tracking.</system:String>
+    <system:String x:Key="limParks">At {0} the mount parks at {1}.</system:String>
+    <system:String x:Key="limWarns">At {0} you only get a warning. The mount keeps tracking.</system:String>
+    <system:String x:Key="limWarnNow">Only a warning is set. The mount is still tracking.</system:String>
+    <system:String x:Key="limNoHorizon">No horizon limit is set, so the mount keeps tracking.</system:String>
+    <system:String x:Key="limMeridian">{0} meridian</system:String>
+    <system:String x:Key="limNow">Now</system:String>
+    <system:String x:Key="limChange">Change</system:String>
 </ResourceDictionary>

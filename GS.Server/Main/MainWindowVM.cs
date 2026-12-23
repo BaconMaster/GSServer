@@ -1019,14 +1019,14 @@ namespace GS.Server.Main
             var h = WindowHeight;
             var w = WindowWidth;
 
-            if (Math.Abs(h - 510) > 1 || Math.Abs(w - 850) > 1)
+            if (Math.Abs(h - 600) > 1 || Math.Abs(w - 850) > 1)
             {
                 _tempHeight = WindowHeight;
                 _tempWidth = WindowWidth;
                 _tempWindowState = WindowStates;
 
                 WindowStates = WindowState.Normal;
-                WindowHeight = 510;
+                WindowHeight = 600;
                 WindowWidth = 850;
             }
             else

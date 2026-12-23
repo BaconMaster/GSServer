@@ -8,7 +8,7 @@
         xmlns:windows="clr-namespace:GS.Server.Windows"
         Title="{StaticResource hcHc}"
         Width="150"
-        Height="320"
+        Height="345"
         AllowsTransparency="True"
         ContentRendered="MainWindow_OnContentRendered"
         d:DataContext="{d:DesignInstance windows:ButtonsControlVm,

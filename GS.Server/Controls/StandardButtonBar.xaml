@@ -48,6 +48,20 @@
                 Visibility="{Binding ButtonsWinVisibility, Converter={StaticResource BoolToVis}}">
             <md:PackIcon Margin="-14,-2,0,0" Kind="OpenInNew" />
         </Button>
+        <Button Width="105"
+                Height="44"
+                Margin="0,3,0,0"
+                Padding="-5"
+                HorizontalAlignment="Left"
+                Command="{Binding ClickStopCommand}"
+                Content="{StaticResource btnStop}"
+                Background="#E8604C"
+                BorderBrush="#E8604C"
+                FontSize="18"
+                FontWeight="Bold"
+                Foreground="#1D0906"
+                Style="{StaticResource MaterialDesignRaisedDarkButton}"
+                ToolTip="{StaticResource btnTipStop}" />
         <ComboBox Width="120"
                   MaxWidth="120"
                   md:HintAssist.Hint="{StaticResource btnTipParkPos}"
@@ -95,15 +109,6 @@
                         ToolTip="{StaticResource btnTipHome}" />
             </md:Badged>
         </md:DialogHost>
-        <Button Width="105"
-                Height="25"
-                Margin="0,3,0,0"
-                Padding="-5"
-                HorizontalAlignment="Left"
-                Command="{Binding ClickStopCommand}"
-                Content="{StaticResource btnStop}"
-                Style="{StaticResource MaterialDesignRaisedDarkButton}"
-                ToolTip="{StaticResource btnTipStop}" />
         <StackPanel Orientation="Horizontal">
             <md:PopupBox Margin="-14,0,-10,0" StaysOpen="False">
                 <GroupBox Margin="0,0,5,0" Header="Tracking Rate">
