@@ -2,7 +2,7 @@
 param([string]$Build, [string]$Out)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 
 function Set-Default([xml]$config, [string]$section, [string]$name, [string]$value) {
   $node = $config.SelectSingleNode("//userSettings/$section/setting[@name='$name']")
@@ -15,28 +15,43 @@ function Set-Default([xml]$config, [string]$section, [string]$name, [string]$val
   }
   $node.SelectSingleNode('value').InnerText = $value
 }
+function Get-Window {
+  $p = Get-Process GS.Server
+  [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+}
 function Save-Picture([string]$name) {
   Start-Sleep 3
-  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  $r = (Get-Window).Current.BoundingRectangle
+  $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
   $bmp.Save("$Out\$name.png")
 }
-
-# Test values only: they go in this copy of the build, never in the uploaded one
-$path = "$Build\GS.Server.exe.config"
-$config = [xml](Get-Content $path -Raw)
-$sky = 'GS.Server.Properties.SkyTelescope'
-$values = @{ HomeWarning = 'False'; HomeDialog = 'False'; Latitude = '40'; Longitude = '-75'; HourAngleLimit = '5'
-             AxisTrackingLimit = '5'; LimitTracking = 'True'; HzLimitPark = 'True'; AxisHzTrackingLimit = '15' }
-foreach ($k in $values.Keys) { Set-Default $config $sky $k $values[$k] }
-$config.Save($path)
+# The home position reminder covers the screen until it is answered
+function Close-Reminder {
+  $type = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+  $button = New-Object System.Windows.Automation.PropertyCondition $type, ([System.Windows.Automation.ControlType]::Button)
+  $ok = (Get-Window).FindAll('Descendants', $button) | Where-Object { $_.Current.Name -eq 'Ok' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+  if ($ok) { $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { Write-Host 'No reminder found' }
+}
 
 Start-Process "$Build\GS.Server.exe" /register -Wait
+# The first run writes the settings file, the second one uses the test values
 Start-Process "$Build\GS.Server.exe" /autoconnect
-Start-Sleep 20
-Save-Picture '0-connected'
+Start-Sleep 15
+Save-Picture '0-first-run'
+[void](Get-Process GS.Server).CloseMainWindow()
+Wait-Process GS.Server -Timeout 20
+$path = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter user.config -ErrorAction SilentlyContinue |
+  Where-Object { $_.FullName -match 'GS' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+Write-Host "Settings: $path"
+$config = [xml](Get-Content $path -Raw)
+$values = @{ HomeWarning = 'False'; AxisTrackingLimit = '5'; LimitTracking = 'True'; HzLimitPark = 'True'; AxisHzTrackingLimit = '15' }
+foreach ($k in $values.Keys) { Set-Default $config 'GS.Server.Properties.SkyTelescope' $k $values[$k] }
+$config.Save($path)
+Start-Process "$Build\GS.Server.exe" /autoconnect
+Start-Sleep 15
+Close-Reminder
 
 try {
   $t = New-Object -ComObject ASCOM.GS.Sky.Telescope

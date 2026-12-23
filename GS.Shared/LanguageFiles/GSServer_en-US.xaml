@@ -888,5 +888,5 @@ along with this program.  If not, see<https://www.gnu.org/licenses/> .
     <system:String x:Key="limNoHorizon">No horizon limit is set, so the mount keeps tracking.</system:String>
     <system:String x:Key="limMeridian">{0} meridian</system:String>
     <system:String x:Key="limNow">Now</system:String>
-    <system:String x:Key="limChange">Change</system:String>
+    <system:String x:Key="limChange">Change limits</system:String>
 </ResourceDictionary>
