@@ -1,0 +1,47 @@
+# Builds and tests this fork's work branches and keeps the Release build as a download.
+# Unsigned, no installer and no release: GS.CI.yml still covers master and version tags.
+
+name: Fork build
+
+on:
+  push:
+    branches-ignore: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # XInputInterface needs the v145 toolset, which only Visual Studio 2026 has.
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Restore
+        run: msbuild GSSolution.sln /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release "/p:Platform=Any CPU"
+
+      - name: Build
+        run: msbuild GSSolution.sln /m /p:Configuration=Release "/p:Platform=Any CPU"
+
+      - name: Test
+        shell: pwsh
+        run: |
+          $vstest = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find '**\vstest.console.exe' | Select-Object -First 1
+          if (-not $vstest) { throw 'vstest.console.exe not found' }
+          & $vstest "AlignmentModelTests\bin\Release\AlignmentModelTests.dll" /Logger:trx /ResultsDirectory:TestResults
+          if ($LASTEXITCODE) { throw "Tests failed ($LASTEXITCODE)" }
+
+      - name: Upload Release build
+        uses: actions/upload-artifact@v7
+        with:
+          name: gsserver-release-build
+          path: Builds/Release
+          if-no-files-found: error
+          retention-days: 30
