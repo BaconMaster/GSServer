@@ -6,7 +6,13 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 function Set-Default([xml]$config, [string]$section, [string]$name, [string]$value) {
   $node = $config.SelectSingleNode("//userSettings/$section/setting[@name='$name']")
-  if (-not $node) { throw "No setting $section $name" }
+  if (-not $node) {
+    $node = $config.CreateElement('setting')
+    $node.SetAttribute('name', $name)
+    $node.SetAttribute('serializeAs', 'String')
+    [void]$node.AppendChild($config.CreateElement('value'))
+    [void]$config.SelectSingleNode("//userSettings/$section").AppendChild($node)
+  }
   $node.SelectSingleNode('value').InnerText = $value
 }
 function Save-Picture([string]$name) {
