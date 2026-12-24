@@ -98,6 +98,23 @@ function Test-Red([string]$name) {
   if ($bad -or -not $red) { $script:notRed += $name }
 }
 $notRed = @()
+function Get-Place {
+  $w = Get-Window
+  $r = $w.Current.BoundingRectangle
+  "$($w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState) $([int]$r.X),$([int]$r.Y),$([int]$r.Width),$([int]$r.Height)"
+}
+function Set-State([string]$state) {
+  (Get-Window).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState($state)
+  Start-Sleep 2
+}
+function Restart-Server([scriptblock]$change) {
+  $old = Get-Process GS.Server
+  [void]$old.CloseMainWindow()
+  if (-not $old.WaitForExit(20000)) { throw 'GS Server did not close' }
+  & $change
+  Start-Process "$Build\GS.Server.exe"
+  Start-Sleep 12
+}
 
 # The home position reminder covers the screen until it is answered
 function Close-Reminder {
@@ -183,6 +200,29 @@ try {
   Write-Host "start: $worst"
   Save-Picture 'night-9-started'
   if ($worst -notmatch '^0 ') { $notRed += 'start' }
+
+  # Closed maximized it must reopen maximized, and go back to the same place and size after that
+  $before = Get-Place
+  Write-Host "place at first: $before"
+  Set-State 'Maximized'
+  Restart-Server {}
+  $reopened = Get-Place
+  Write-Host "place reopened: $reopened"
+  Save-Picture 'window-1-reopened'
+  Set-State 'Normal'
+  $after = Get-Place
+  Write-Host "place restored: $after"
+  if ($reopened -notmatch '^Maximized') { throw 'It did not reopen maximized' }
+  if ($after -ne $before) { throw 'The normal size or place was lost' }
+  Restart-Server {
+    $c = [xml](Get-Content $path -Raw)
+    Set-Default $c 'GS.Server.Properties.Server' 'WindowTop' '-40'
+    Set-Default $c 'GS.Server.Properties.Server' 'WindowLeft' '100'
+    $c.Save($path)
+  }
+  $place = Get-Place
+  Write-Host "place from above the screen: $place"
+  if ($place -notmatch '^Normal 100,0,') { throw 'The title bar is not on the screen' }
   if ($notRed) { throw "Not all red: $($notRed -join ', ')" }
 }
 catch {

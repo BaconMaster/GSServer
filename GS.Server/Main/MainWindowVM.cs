@@ -94,7 +94,9 @@ namespace GS.Server.Main
 
                     AppCount = GSServer.AppCount;
                     Settings.Settings.Load();
-                    WindowStates = Settings.Settings.StartMinimized ? WindowState.Minimized : WindowState.Normal;
+                    // Reopen maximized when it was closed that way, but never minimized unless asked to
+                    var lastState = Settings.Settings.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
+                    WindowStates = Settings.Settings.StartMinimized ? WindowState.Minimized : lastState;
                     //Settings.Settings.WindowState = Settings.Settings.StartMinimized ? WindowState.Minimized : WindowState.Normal;
 
                     MountType = SkySettings.Mount;

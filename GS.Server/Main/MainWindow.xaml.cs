@@ -33,7 +33,20 @@ namespace GS.Server.Main
         {
             Memory.FlushMemory();
             SetOnScreen(this);
+            KeepTitleBarOnScreen();
             MouseLeftButtonDown += delegate { DragMove(); };
+        }
+
+        /// <summary>
+        /// A window with its title bar outside the screen can't be moved back with the mouse
+        /// </summary>
+        private void KeepTitleBarOnScreen()
+        {
+            if (WindowState != WindowState.Normal) return;
+            var right = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;
+            var bottom = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
+            Left = Math.Max(SystemParameters.VirtualScreenLeft, Math.Min(Left, right - MinWidth));
+            Top = Math.Max(SystemParameters.VirtualScreenTop, Math.Min(Top, bottom - MinHeight));
         }
 
         protected override void OnStateChanged(EventArgs e)
