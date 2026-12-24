@@ -189,7 +189,7 @@
                                 Style="{DynamicResource MaterialDesignCardFlipper}">
                         <md:Flipper.FrontContent>
                             <Border Margin="3"
-                                    Background="{StaticResource MaterialDesignToolBarBackground}"
+                                    Background="{DynamicResource MaterialDesignToolBarBackground}"
                                     BorderBrush="DimGray"
                                     BorderThickness="3"
                                     CornerRadius="5"
@@ -287,7 +287,7 @@
                         </md:Flipper.FrontContent>
                         <md:Flipper.BackContent>
                             <Border Margin="3"
-                                    Background="{StaticResource MaterialDesignToolBarBackground}"
+                                    Background="{DynamicResource MaterialDesignToolBarBackground}"
                                     BorderBrush="DimGray"
                                     BorderThickness="3"
                                     CornerRadius="5"
