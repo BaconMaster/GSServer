@@ -27,6 +27,22 @@ jobs:
       - name: Restore
         run: msbuild GSSolution.sln /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release "/p:Platform=Any CPU"
 
+      # Keeps the compiled shader in step with its source, which MSBuild does not do
+      - name: Compile the night mode shader
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter fxc.exe | Where-Object FullName -match '\\x64\\' | Sort-Object FullName | Select-Object -Last 1
+          if (-not $fxc) { throw 'fxc.exe not found' }
+          & $fxc.FullName /nologo /T ps_2_0 /E main /Fo GS.Server\Resources\NightMode.ps GS.Server\Resources\NightMode.fx
+          if ($LASTEXITCODE) { throw "Shader failed ($LASTEXITCODE)" }
+
+      - name: Upload the compiled shader
+        uses: actions/upload-artifact@v7
+        with:
+          name: night-mode-shader
+          path: GS.Server/Resources/NightMode.ps
+          retention-days: 30
+
       - name: Build
         run: msbuild GSSolution.sln /m /p:Configuration=Release "/p:Platform=Any CPU"
 

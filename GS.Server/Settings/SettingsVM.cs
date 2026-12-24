@@ -102,10 +102,7 @@ namespace GS.Server.Settings
                     PrimaryColor = primaryColors.First(item => item.Name.Equals(Settings.PrimaryColor, StringComparison.InvariantCultureIgnoreCase));
                     AccentColor = primaryColors.First(item => item.Name.Equals(Settings.AccentColor, StringComparison.InvariantCultureIgnoreCase));
 
-                    var paletteHelper = new PaletteHelper();
-                    var theme = paletteHelper.GetTheme();
-                    theme.SetBaseTheme(Settings.DarkTheme ? Theme.Dark : Theme.Light);
-                    paletteHelper.SetTheme(theme);
+                    Helpers.NightMode.ApplyBaseTheme();
 
                     
 
@@ -1262,7 +1259,7 @@ namespace GS.Server.Settings
                 {
                     var paletteHelper = new PaletteHelper();
                     var theme = paletteHelper.GetTheme();
-                    theme.SetBaseTheme(isDark ? Theme.Dark : Theme.Light);
+                    theme.SetBaseTheme(isDark || Settings.NightMode ? Theme.Dark : Theme.Light);
                     paletteHelper.SetTheme(theme);
                 }
             }

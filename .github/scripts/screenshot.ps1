@@ -27,6 +27,52 @@ function Save-Picture([string]$name) {
   $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
   $bmp.Save("$Out\$name.png")
 }
+Add-Type @'
+using System.Runtime.InteropServices;
+public static class Mouse {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, System.UIntPtr extra);
+}
+'@
+function Find-Element([string]$name, [int]$index = 0) {
+  $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
+  $found = @((Get-Window).FindAll('Descendants', $c) | Where-Object { -not $_.Current.IsOffscreen })
+  if ($found.Count -le $index) { throw "'$name' is not on the screen" }
+  $found[$index]
+}
+function Move-To($element) {
+  $r = $element.Current.BoundingRectangle
+  [void][Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+  Start-Sleep -Milliseconds 300
+}
+function Click($element) {
+  Move-To $element
+  [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep 1
+}
+# In night mode no pixel of the window may have any green or blue in it
+function Test-Red([string]$name) {
+  Save-Picture $name
+  $bmp = New-Object System.Drawing.Bitmap "$Out\$name.png"
+  $data = $bmp.LockBits((New-Object System.Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height), 'ReadOnly', 'Format24bppRgb')
+  $bytes = New-Object byte[] ($data.Stride * $bmp.Height)
+  [System.Runtime.InteropServices.Marshal]::Copy($data.Scan0, $bytes, 0, $bytes.Length)
+  $bad = 0; $red = 0
+  for ($y = 0; $y -lt $bmp.Height; $y++) {
+    $i = $y * $data.Stride
+    for ($x = 0; $x -lt $bmp.Width; $x++) {
+      if ($bytes[$i] -gt 8 -or $bytes[$i + 1] -gt 8) { $bad++ }
+      if ($bytes[$i + 2] -gt 200) { $red++ }
+      $i += 3
+    }
+  }
+  $bmp.UnlockBits($data); $bmp.Dispose()
+  Write-Host "${name}: $bad pixels that are not red, $red bright red"
+  if ($bad -or -not $red) { $script:notRed += $name }
+}
+$notRed = @()
+
 # The home position reminder covers the screen until it is answered
 function Close-Reminder {
   $type = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
@@ -50,6 +96,8 @@ $config = [xml](Get-Content $path -Raw)
 Write-Host ($config.SelectNodes('//userSettings/*').Name -join ', ')
 $values = @{ HomeWarning = 'False'; AxisTrackingLimit = '5'; LimitTracking = 'True'; HzLimitPark = 'True'; AxisHzTrackingLimit = '15' }
 foreach ($k in $values.Keys) { Set-Default $config 'GS.Server.Properties.SkyTelescope.algGermanPolar' $k $values[$k] }
+Set-Default $config 'GS.Server.Properties.Server' 'Model3D' 'True'
+Set-Default $config 'GS.Server.Properties.Server' 'DarkTheme' 'False'
 $config.Save($path)
 Start-Process "$Build\GS.Server.exe" /autoconnect
 Start-Sleep 15
@@ -68,8 +116,32 @@ try {
     Save-Picture "$n-$($case[2])"
     $n++
   }
+
+  # Night mode, started from the light theme because that has the most to hide
+  Click (Find-Element 'Red night mode')
+  [void][Mouse]::SetCursorPos(0, 0)
+  Test-Red 'night-1-main'
+  Move-To (Find-Element 'Stop')
+  Test-Red 'night-2-tooltip'
+  Click (Find-Element 'Options')
+  Test-Red 'night-3-options'
+  $combo = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ComboBox)
+  Click ((Get-Window).FindAll('Descendants', $combo) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -First 1)
+  Test-Red 'night-4-list'
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+  Click (Find-Element '3D')
+  Start-Sleep 3
+  Test-Red 'night-5-3d'
+  Click (Find-Element 'Main')
+  Click (Find-Element 'Park')
+  Test-Red 'night-6-park'
+  # The open dialog would swallow a mouse click
+  (Find-Element 'Red night mode').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Save-Picture 'night-7-off-again'
+
   $t.Tracking = $false
   Save-Picture "$n-not-tracking"
+  if ($notRed) { throw "Not all red: $($notRed -join ', ')" }
 }
 catch {
   Write-Host $_

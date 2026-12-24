@@ -20,6 +20,7 @@ along with this program.  If not, see<https://www.gnu.org/licenses/> .
     <!--  Title bar  -->
     <system:String x:Key="titleName">GS Server</system:String>
     <system:String x:Key="titleApps">Connected Applications:</system:String>
+    <system:String x:Key="titleNightMode">Red night mode</system:String>
     <system:String x:Key="titleCloseApps">Application(s) still connected. Accept to close anyway?</system:String>
     <system:String x:Key="titleDescription">GreenSwamp Server</system:String>
     <system:String x:Key="titleClose">Close GS Server</system:String>
