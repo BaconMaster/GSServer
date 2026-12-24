@@ -34,6 +34,32 @@ public static class Mouse {
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, System.UIntPtr extra);
 }
 '@
+Add-Type -ReferencedAssemblies System.Drawing, System @'
+using System; using System.Diagnostics; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public static class Flash {
+  static byte[] Grab(Bitmap b, int x, int y) {
+    using (var g = Graphics.FromImage(b)) g.CopyFromScreen(x, y, 0, 0, b.Size);
+    var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+    var a = new byte[d.Stride * b.Height]; Marshal.Copy(d.Scan0, a, 0, a.Length); b.UnlockBits(d); return a;
+  }
+  // Highest number of pixels that changed from the desktop into something with green or blue in it
+  public static string Watch(int x, int y, int w, int h, string exe, int ms, string file) {
+    var b = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+    var empty = Grab(b, x, y); int worst = 0, frames = 0, red = 0; long at = 0; var clock = Stopwatch.StartNew();
+    b.Save(file); Process.Start(exe);
+    while (clock.ElapsedMilliseconds < ms) {
+      var a = Grab(b, x, y); int bad = 0; int reds = 0; frames++;
+      for (int i = 0; i < a.Length; i += 4) {
+        if ((a[i] > 8 || a[i + 1] > 8) && (Math.Abs(a[i] - empty[i]) > 8 || Math.Abs(a[i + 1] - empty[i + 1]) > 8)) bad++;
+        else if (a[i] <= 8 && a[i + 1] <= 8 && a[i + 2] > 20) reds++;
+      }
+      if (reds > red) red = reds;
+      if (bad > worst) { worst = bad; at = clock.ElapsedMilliseconds; b.Save(file); }
+    }
+    return worst + " pixels not red at worst, at " + at + " ms, " + frames + " pictures, up to " + red + " red pixels";
+  }
+}
+'@
 function Find-Element([string]$name, [int]$index = 0) {
   $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
   $found = @((Get-Window).FindAll('Descendants', $c) | Where-Object { -not $_.Current.IsOffscreen })
@@ -141,6 +167,22 @@ try {
 
   $t.Tracking = $false
   Save-Picture "$n-not-tracking"
+  $t.Connected = $false
+  [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($t)
+
+  # Starting with night mode on must not flash: compare quick pictures with the empty desktop
+  $r = (Get-Window).Current.BoundingRectangle
+  (Find-Element 'Red night mode').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep 1
+  $old = Get-Process GS.Server
+  [void]$old.CloseMainWindow()
+  $old.WaitForExit(20000) | Out-Null
+  if (-not $old.HasExited) { throw 'GS Server did not close' }
+  Start-Sleep 2
+  $worst = [Flash]::Watch([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height, "$Build\GS.Server.exe", 15000, "$Out\night-8-start-worst.png")
+  Write-Host "start: $worst"
+  Save-Picture 'night-9-started'
+  if ($worst -notmatch '^0 ') { $notRed += 'start' }
   if ($notRed) { throw "Not all red: $($notRed -join ', ')" }
 }
 catch {

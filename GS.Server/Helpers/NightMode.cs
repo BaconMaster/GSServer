@@ -69,6 +69,7 @@ namespace GS.Server.Helpers
             {
                 _effect = new NightModeEffect();
                 // Without a handler WPF throws when a display driver rejects the shader
+                EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnWindowSized));
                 PixelShader.InvalidPixelShaderEncountered += (s, e) => Fail("The display driver rejected the night mode shader");
             }
 
@@ -106,6 +107,16 @@ namespace GS.Server.Helpers
             {
                 Fail(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Showing a window draws it at once, before the next dispatcher operation. Its first layout comes before that.
+        /// </summary>
+        private static void OnWindowSized(object sender, SizeChangedEventArgs e)
+        {
+            var window = (Window)sender;
+            if (!_hooked || !window.Dispatcher.CheckAccess() || VisualTreeHelper.GetChildrenCount(window) == 0) return;
+            if (VisualTreeHelper.GetChild(window, 0) is UIElement content && !ReferenceEquals(content.Effect, _effect)) content.Effect = _effect;
         }
 
         private static void CoverWindows()
