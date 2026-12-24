@@ -223,6 +223,26 @@ try {
   $place = Get-Place
   Write-Host "place from above the screen: $place"
   if ($place -notmatch '^Normal 100,0,') { throw 'The title bar is not on the screen' }
+  # What earlier versions left behind: the size of the maximized window as the normal size
+  $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  Restart-Server {
+    $c = [xml](Get-Content $path -Raw)
+    $bad = @{ WindowTop = '-15'; WindowLeft = '-21'; WindowWidth = "$($screen.Width + 14)"; WindowHeight = "$($screen.Height + 14)"; WindowState = 'Maximized' }
+    foreach ($k in $bad.Keys) { Set-Default $c 'GS.Server.Properties.Server' $k $bad[$k] }
+    $c.Save($path)
+  }
+  $place = Get-Place
+  Write-Host "place with bad settings: $place"
+  if ($place -notmatch '^Maximized') { throw 'It did not reopen maximized' }
+  Set-State 'Normal'
+  $place = Get-Place
+  Write-Host "place restored from bad settings: $place"
+  if ($place -ne 'Normal 0,0,850,600') { throw 'The restored window does not fit the screen' }
+  Save-Picture 'window-2-restored'
+  Restart-Server {}
+  $place = Get-Place
+  Write-Host "place after another restart: $place"
+  if ($place -ne 'Normal 0,0,850,600') { throw 'The corrected place was not kept' }
   if ($notRed) { throw "Not all red: $($notRed -join ', ')" }
 }
 catch {

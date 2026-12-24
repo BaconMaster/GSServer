@@ -94,6 +94,7 @@ namespace GS.Server.Main
 
                     AppCount = GSServer.AppCount;
                     Settings.Settings.Load();
+                    FitSavedWindow();
                     // Reopen maximized when it was closed that way, but never minimized unless asked to
                     var lastState = Settings.Settings.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
                     WindowStates = Settings.Settings.StartMinimized ? WindowState.Minimized : lastState;
@@ -980,6 +981,27 @@ namespace GS.Server.Main
         {
             _powerWindowState = minimized ? WindowState.Minimized : (WindowState?)null;
             OnPropertyChanged(nameof(WindowStates));
+        }
+
+        /// <summary>
+        /// Corrects a saved normal size and place that would put the window partly outside the screen.
+        /// Runs before the window is made, so it also holds for a maximized window that is restored later.
+        /// </summary>
+        private void FitSavedWindow()
+        {
+            var left = SystemParameters.VirtualScreenLeft;
+            var top = SystemParameters.VirtualScreenTop;
+            var width = SystemParameters.VirtualScreenWidth;
+            var height = SystemParameters.VirtualScreenHeight;
+
+            // Earlier versions could save the size of the maximized window here
+            if (WindowWidth >= width || WindowHeight >= height)
+            {
+                WindowWidth = 850;
+                WindowHeight = 600;
+            }
+            WindowLeft = Math.Max(left, Math.Min(WindowLeft, left + width - WindowWidth));
+            WindowTop = Math.Max(top, Math.Min(WindowTop, top + height - WindowHeight));
         }
 
         public double WindowHeight
