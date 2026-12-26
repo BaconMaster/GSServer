@@ -35,7 +35,7 @@
                             CommandParameter="{x:Static Dock.Left}"
                             IsChecked="{Binding ElementName=MenuToggleButton, Path=IsChecked, Mode=TwoWay}"/>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="5" Background="{StaticResource MaterialDesignPaper}" IsEnabled="{Binding Path=IsPulsing, Converter={StaticResource InvBol}}">
+                    <Grid Grid.Row="1" Margin="5" Background="{DynamicResource MaterialDesignPaper}" IsEnabled="{Binding Path=IsPulsing, Converter={StaticResource InvBol}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="30"/>
                             <RowDefinition Height="30"/>
@@ -394,7 +394,7 @@
                         </ComboBox>
                         <CheckBox Grid.Row="8" Grid.Column="5" Margin="10,0,0,5" VerticalAlignment="Bottom" HorizontalAlignment="Center" Style="{StaticResource MaterialDesignCheckBox}" IsChecked="{Binding DecPhdInvert}" />
                     </Grid>
-                    <Grid Grid.Row="2" Background="{StaticResource MaterialDesignPaper}" IsEnabled="{Binding Path=IsPulsing, Converter={StaticResource InvBol}}">
+                    <Grid Grid.Row="2" Background="{DynamicResource MaterialDesignPaper}" IsEnabled="{Binding Path=IsPulsing, Converter={StaticResource InvBol}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="40"/>
                         </Grid.RowDefinitions>

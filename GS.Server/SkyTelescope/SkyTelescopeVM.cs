@@ -766,6 +766,9 @@ namespace GS.Server.SkyTelescope
                                 case "AtPark":
                                     AtPark = SkyServer.AtPark;
                                     break;
+                                case "Steps":
+                                    LimitStatus.Update();
+                                    break;
                                 case "IsInFlipZone":
                                     IsInFlipZone = SkyServer.IsInFlipZone;
                                     break;
@@ -7510,6 +7513,11 @@ namespace GS.Server.SkyTelescope
                 OnPropertyChanged();
             }
         }
+
+        /// <summary>
+        /// Time left until a limit, for the main screen
+        /// </summary>
+        public LimitStatusVm LimitStatus { get; } = new LimitStatusVm();
 
         private bool _limitAlarm;
         public bool LimitAlarm

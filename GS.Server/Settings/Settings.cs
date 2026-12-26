@@ -476,6 +476,20 @@ namespace GS.Server.Settings
             }
         }
 
+        private static bool _nightMode;
+        public static bool NightMode
+        {
+            get => _nightMode;
+            set
+            {
+                if (_nightMode == value) return;
+                _nightMode = value;
+                Properties.Server.Default.NightMode = value;
+                LogSetting(MethodBase.GetCurrentMethod()?.Name, $"{value}");
+                OnStaticPropertyChanged();
+            }
+        }
+
         private static string _primaryColor;
         public static string PrimaryColor
         {
@@ -673,6 +687,7 @@ namespace GS.Server.Settings
             VoiceVolume = Properties.Server.Default.VoiceVolume;
             DarkSkyKey = Properties.Server.Default.DarkSkyKey;
             DarkTheme = Properties.Server.Default.DarkTheme;
+            NightMode = Properties.Server.Default.NightMode;
             PrimaryColor = Properties.Server.Default.PrimaryColor;
             AccentColor = Properties.Server.Default.AccentColor;
             WindowHeight = Properties.Server.Default.WindowHeight;

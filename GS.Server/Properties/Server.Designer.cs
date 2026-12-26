@@ -145,7 +145,7 @@ namespace GS.Server.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("510")]
+        [global::System.Configuration.DefaultSettingValueAttribute("600")]
         public double WindowHeight {
             get {
                 return ((double)(this["WindowHeight"]));
@@ -260,6 +260,18 @@ namespace GS.Server.Properties {
             }
             set {
                 this["DarkTheme"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool NightMode {
+            get {
+                return ((bool)(this["NightMode"]));
+            }
+            set {
+                this["NightMode"] = value;
             }
         }
         

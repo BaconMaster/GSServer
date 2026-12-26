@@ -27,6 +27,22 @@ jobs:
       - name: Restore
         run: msbuild GSSolution.sln /t:Restore /p:RestorePackagesConfig=true /p:Configuration=Release "/p:Platform=Any CPU"
 
+      # Keeps the compiled shader in step with its source, which MSBuild does not do
+      - name: Compile the night mode shader
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter fxc.exe | Where-Object FullName -match '\\x64\\' | Sort-Object FullName | Select-Object -Last 1
+          if (-not $fxc) { throw 'fxc.exe not found' }
+          & $fxc.FullName /nologo /T ps_2_0 /E main /Fo GS.Server\Resources\NightMode.ps GS.Server\Resources\NightMode.fx
+          if ($LASTEXITCODE) { throw "Shader failed ($LASTEXITCODE)" }
+
+      - name: Upload the compiled shader
+        uses: actions/upload-artifact@v7
+        with:
+          name: night-mode-shader
+          path: GS.Server/Resources/NightMode.ps
+          retention-days: 30
+
       - name: Build
         run: msbuild GSSolution.sln /m /p:Configuration=Release "/p:Platform=Any CPU"
 
@@ -44,4 +60,42 @@ jobs:
           name: gsserver-release-build
           path: Builds/Release
           if-no-files-found: error
+          retention-days: 30
+
+  # Needs the ASCOM Platform, which GS Server uses for its driver and settings.
+  screenshots:
+    needs: build
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: gsserver-release-build
+          path: build
+
+      - name: Install ASCOM Platform
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo ASCOMInitiative/ASCOMPlatform --pattern '*.exe' --dir ascom
+          $exe = Get-ChildItem ascom -Filter *.exe | Sort-Object Length -Descending | Select-Object -First 1
+          Write-Host $exe.Name $exe.VersionInfo.FileDescription $exe.VersionInfo.CompanyName
+          $p = Start-Process $exe.FullName '/s' -PassThru
+          if (-not $p.WaitForExit(420000)) { Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle; throw 'ASCOM install did not finish' }
+          Write-Host "Exit $($p.ExitCode)"
+          Get-ChildItem 'C:\Program Files (x86)\Common Files\ASCOM', 'C:\Program Files (x86)\ASCOM' -ErrorAction SilentlyContinue | Format-Table Name
+
+      - name: Take screenshots
+        shell: powershell
+        run: .github\scripts\screenshot.ps1 -Build "$PWD\build" -Out "$PWD\shots"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gsserver-screenshots
+          path: shots
           retention-days: 30

@@ -94,7 +94,10 @@ namespace GS.Server.Main
 
                     AppCount = GSServer.AppCount;
                     Settings.Settings.Load();
-                    WindowStates = Settings.Settings.StartMinimized ? WindowState.Minimized : WindowState.Normal;
+                    FitSavedWindow();
+                    // Reopen maximized when it was closed that way, but never minimized unless asked to
+                    var lastState = Settings.Settings.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
+                    WindowStates = Settings.Settings.StartMinimized ? WindowState.Minimized : lastState;
                     //Settings.Settings.WindowState = Settings.Settings.StartMinimized ? WindowState.Minimized : WindowState.Normal;
 
                     MountType = SkySettings.Mount;
@@ -836,7 +839,8 @@ namespace GS.Server.Main
             get
             {
                 var accentBrush = new SolidColorBrush(Colors.Transparent);
-                if (MountType == MountType.Simulator)
+                // In night mode the title would not stand out from the simulator color
+                if (MountType == MountType.Simulator && !Settings.Settings.NightMode)
                 {
                     if (!string.IsNullOrEmpty(Settings.Settings.AccentColor))
                     {
@@ -865,6 +869,29 @@ namespace GS.Server.Main
                 _topMost = value;
                 OnPropertyChanged();
             }
+        }
+
+        private ICommand _nightModeCommand;
+        public ICommand NightModeCommand
+        {
+            get
+            {
+                var command = _nightModeCommand;
+                if (command != null)
+                {
+                    return command;
+                }
+
+                return _nightModeCommand = new RelayCommand(
+                    param => ToggleNightMode()
+                );
+            }
+        }
+        private void ToggleNightMode()
+        {
+            Settings.Settings.NightMode = !Settings.Settings.NightMode;
+            NightMode.Apply();
+            OnPropertyChanged(nameof(MountTypeColor));
         }
 
         private ICommand _minimizeWindowCommand;
@@ -956,6 +983,27 @@ namespace GS.Server.Main
             OnPropertyChanged(nameof(WindowStates));
         }
 
+        /// <summary>
+        /// Corrects a saved normal size and place that would put the window partly outside the screen.
+        /// Runs before the window is made, so it also holds for a maximized window that is restored later.
+        /// </summary>
+        private void FitSavedWindow()
+        {
+            var left = SystemParameters.VirtualScreenLeft;
+            var top = SystemParameters.VirtualScreenTop;
+            var width = SystemParameters.VirtualScreenWidth;
+            var height = SystemParameters.VirtualScreenHeight;
+
+            // Earlier versions could save the size of the maximized window here
+            if (WindowWidth >= width || WindowHeight >= height)
+            {
+                WindowWidth = 850;
+                WindowHeight = 600;
+            }
+            WindowLeft = Math.Max(left, Math.Min(WindowLeft, left + width - WindowWidth));
+            WindowTop = Math.Max(top, Math.Min(WindowTop, top + height - WindowHeight));
+        }
+
         public double WindowHeight
         {
             get => Settings.Settings.WindowHeight;
@@ -1019,14 +1067,14 @@ namespace GS.Server.Main
             var h = WindowHeight;
             var w = WindowWidth;
 
-            if (Math.Abs(h - 510) > 1 || Math.Abs(w - 850) > 1)
+            if (Math.Abs(h - 600) > 1 || Math.Abs(w - 850) > 1)
             {
                 _tempHeight = WindowHeight;
                 _tempWidth = WindowWidth;
                 _tempWindowState = WindowStates;
 
                 WindowStates = WindowState.Normal;
-                WindowHeight = 510;
+                WindowHeight = 600;
                 WindowWidth = 850;
             }
             else
