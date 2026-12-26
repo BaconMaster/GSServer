@@ -79,6 +79,7 @@ namespace GS.Server
             var app = new MainWindow();
             var context = new MainWindowVm();
             app.DataContext = context;
+            NightMode.Apply();
             app.Show();
         }
 

@@ -253,6 +253,7 @@
     <Compile Include="MountClockTests.cs" />
     <Compile Include="QueueWaitTests.cs" />
     <Compile Include="PPecAlternatingTests.cs" />
+    <Compile Include="LimitForecastTests.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
