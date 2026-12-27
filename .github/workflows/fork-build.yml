@@ -6,6 +6,7 @@ name: Fork build
 on:
   push:
     branches-ignore: [ master ]
+    paths-ignore: [ ".github/crash-tests/**", ".github/workflows/crash-tests.yml" ]
   workflow_dispatch:
 
 permissions:
