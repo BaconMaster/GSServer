@@ -166,6 +166,11 @@ try {
     $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), 'LimitTestText'
     (Get-Window).FindFirst('Descendants', $c).Current.Name
   }
+  function Start-Test {
+    for ($i = 0; $i -lt 10 -and -not (Find-Element 'Save and test').Current.IsEnabled; $i++) { Start-Sleep 1 }
+    if (-not (Find-Element 'Save and test').Current.IsEnabled) { throw 'The limit test can not be started' }
+    Click (Find-Element 'Save and test')
+  }
   function Wait-Test([string]$name) {
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     do { Start-Sleep 5; $text = Get-TestText } while ($text -notmatch 'Done|interrupted|failed to run' -and $clock.Elapsed.TotalSeconds -lt 420)
@@ -184,24 +189,23 @@ try {
   Save-Picture 'page-2-only-warn'
   Click (Find-Element 'Cancel')
   Click (Find-Element 'Change limits')
-  Click (Find-Element 'Save and test')
+  Start-Test
   Save-Picture 'page-3-testing'
   $text = Wait-Test 'stop-and-park'
   if ($text -notmatch 'Passed: tracking stopped at 20\.0.*past the meridian' -or $text -notmatch 'Passed: it parked at Default from 1[45]\.\d.*altitude') { throw 'The limits did not act as set' }
   # The other way round: park at the meridian, stop at the horizon
   Click (Find-Choice 'Park at' 0)
   Click (Find-Choice 'Stop tracking' 1)
-  Click (Find-Element 'Save and test')
+  Start-Test
   $text = Wait-Test 'park-and-stop'
   if ($text -notmatch 'Passed: it parked at Default from (19\.9|20\.0).*past the meridian' -or $text -notmatch 'Passed: tracking stopped at 1[45]\.\d.*altitude') { throw 'The swapped limits did not act as set' }
   Click (Find-Element 'Only warn')
   Click (Find-Element 'Do nothing')
-  Click (Find-Element 'Save and test')
+  Start-Test
   $text = Wait-Test 'warning-only'
   if ($text -notmatch 'Warning only: the warning came on') { throw 'The warning did not come on' }
   # Stopping halfway must leave the mount still
-  Start-Sleep 10
-  Click (Find-Element 'Save and test')
+  Start-Test
   Start-Sleep 12
   Click (Find-Element 'Stop the test')
   $text = Wait-Test 'interrupted'

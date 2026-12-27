@@ -938,5 +938,5 @@ along with this program.  If not, see<https://www.gnu.org/licenses/> .
     <system:String x:Key="limpTestError">The test failed to run: {0}</system:String>
     <system:String x:Key="limpHorizonNotSet">Horizon: set to do nothing, so there is nothing to test.</system:String>
     <system:String x:Key="limpHorizonNever">Horizon: the test target never gets that low here.</system:String>
-    <system:String x:Key="limpTestDone">Done. The simulated mount is going home.</system:String>
+    <system:String x:Key="limpTestDone">Done. The simulated mount is back home.</system:String>
 </ResourceDictionary>

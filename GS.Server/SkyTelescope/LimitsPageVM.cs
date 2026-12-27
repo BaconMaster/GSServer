@@ -265,7 +265,8 @@ namespace GS.Server.SkyTelescope
                 }
             }
             // A parked simulator would be taken for a parked mount when a real one is connected next
-            mount.GoHome();
+            mount.GoHome(token);
+            if (token.IsCancellationRequested) { AddLine(Text("limpTestInterrupted")); return; }
             AddLine(Text("limpTestDone"));
         }
 
@@ -306,11 +307,16 @@ namespace GS.Server.SkyTelescope
                 Thread.Sleep(1000); // the position and the limits are read a few times a second
             }
 
-            public void GoHome()
+            /// <summary>Returns when it is there, so that the next test can start at once</summary>
+            public void GoHome(CancellationToken token)
             {
                 Check();
                 SkyServer.AtPark = false;
                 SkyServer.GoToHome();
+                for (var i = 0; i < 600 && (i < 5 || SkyServer.IsSlewing); i++)
+                {
+                    if (token.WaitHandle.WaitOne(200)) { return; }
+                }
             }
 
             private static void Check()
