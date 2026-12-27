@@ -137,3 +137,35 @@ jobs:
           name: crash-tests
           path: crash
           retention-days: 30
+
+  eqmod-crash-tests:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install ASCOM Platform
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo ASCOMInitiative/ASCOMPlatform --pattern '*.exe' --dir ascom
+          $exe = Get-ChildItem ascom -Filter *.exe | Sort-Object Length -Descending | Select-Object -First 1
+          Write-Host $exe.Name $exe.VersionInfo.FileDescription $exe.VersionInfo.CompanyName
+          $p = Start-Process $exe.FullName '/s' -PassThru
+          if (-not $p.WaitForExit(420000)) { Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle; throw 'ASCOM install did not finish' }
+          Write-Host "Exit $($p.ExitCode)"
+          Get-ChildItem 'C:\Program Files (x86)\Common Files\ASCOM', 'C:\Program Files (x86)\ASCOM' -ErrorAction SilentlyContinue | Format-Table Name
+
+      - name: Crash EQMOD
+        shell: powershell
+        run: .github\crash-tests\eqmod.ps1 -Out "$PWD\crash"
+
+      - name: Upload crash test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eqmod-crash-tests
+          path: crash
+          if-no-files-found: ignore
+          retention-days: 30
