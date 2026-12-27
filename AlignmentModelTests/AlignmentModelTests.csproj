@@ -254,6 +254,7 @@
     <Compile Include="QueueWaitTests.cs" />
     <Compile Include="PPecAlternatingTests.cs" />
     <Compile Include="LimitForecastTests.cs" />
+    <Compile Include="LimitTestTests.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

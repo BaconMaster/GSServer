@@ -768,6 +768,7 @@ namespace GS.Server.SkyTelescope
                                     break;
                                 case "Steps":
                                     LimitStatus.Update();
+                                    if (IsDialogOpen) { _limitsPage?.Refresh(); }
                                     break;
                                 case "IsInFlipZone":
                                     IsInFlipZone = SkyServer.IsInFlipZone;
@@ -10996,27 +10997,36 @@ namespace GS.Server.SkyTelescope
                 );
             }
         }
+        private LimitsPageVm _limitsPage;
+
+        private void SaveLimits(LimitsPageVm page)
+        {
+            HourAngleLimit = page.FlipAngle;
+            AxisTrackingLimit = page.TrackingLimit;
+            LimitTracking = page.MeridianAction == LimitsPageVm.LimitAction.Stop;
+            LimitPark = page.MeridianAction == LimitsPageVm.LimitAction.Park;
+            SetParkLimitSelection(page.MeridianPark);
+            AxisHzTrackingLimit = page.HorizonLimit;
+            HzLimitTracking = page.HorizonAction == LimitsPageVm.LimitAction.Stop;
+            HzLimitPark = page.HorizonAction == LimitsPageVm.LimitAction.Park;
+            SetParkHzLimitSelection(page.HorizonPark);
+            HzLimitSlewing = page.RefuseLowSlews;
+            IsLimits = page.LimitsOn;
+        }
+
         private void OpenLimitDialog()
         {
             try
             {
                 using (new WaitCursor())
                 {
-                    //Meridian
-                    LimitTracking = SkySettings.LimitTracking;
-                    LimitPark = SkySettings.LimitPark;
-                    SetParkLimitSelection(SkySettings.ParkLimitName);
-                    if (!LimitPark && !LimitTracking) { LimitNothing = true; }
-                    if (LimitPark || LimitTracking) { LimitNothing = false; }
-                    //Horizon
-                    HzLimitSlewing = SkySettings.HzLimitSlewing;
-                    HzLimitTracking = SkySettings.HzLimitTracking;
-                    HzLimitPark = SkySettings.HzLimitPark;
-                    SetParkHzLimitSelection(SkySettings.ParkHzLimitName);
-                    if (!HzLimitPark && !HzLimitTracking) { HzLimitNothing = true; }
-                    if (HzLimitPark || HzLimitTracking) { HzLimitNothing = false; }
-
-                    DialogContent = new LimitDialog();
+                    // A test that is still running keeps its page
+                    if (_limitsPage?.IsTesting != true)
+                    {
+                        _limitsPage = new LimitsPageVm(HourAngleLimits, AxisTrackingLimits, AxisHzTrackingLimits, ParkPositions,
+                            SaveLimits, () => IsDialogOpen = false);
+                    }
+                    DialogContent = new LimitsPage { DataContext = _limitsPage };
                     IsDialogOpen = true;
                 }
             }

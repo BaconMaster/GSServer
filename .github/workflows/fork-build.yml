@@ -13,8 +13,8 @@ on:
         description: Branch to build, empty for this one
         default: ''
       parts:
-        description: Parts to test, from limits, night, window
-        default: limits,night,window
+        description: Parts to test, from limits, page, night, window
+        default: limits,page,night,window
 
 permissions:
   contents: read
@@ -102,7 +102,7 @@ jobs:
 
       - name: Take screenshots
         shell: powershell
-        run: .github\scripts\screenshot.ps1 -Build "$PWD\build" -Out "$PWD\shots" -Parts "${{ inputs.parts || 'limits,night,window' }}"
+        run: .github\scripts\screenshot.ps1 -Build "$PWD\build" -Out "$PWD\shots" -Parts "${{ inputs.parts || 'limits,page,night,window' }}"
 
       - name: Upload screenshots
         if: always()

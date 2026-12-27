@@ -73,7 +73,15 @@ namespace GS.Server.SkyTelescope
                 return;
             }
 
-            var forecast = LimitForecast.Create(new LimitForecastInput
+            Show(LimitForecast.Create(CurrentInput()));
+        }
+
+        /// <summary>
+        /// Mount position and limit settings of this moment
+        /// </summary>
+        internal static LimitForecastInput CurrentInput()
+        {
+            return new LimitForecastInput
             {
                 AxisX = SkyServer.AppAxisX,
                 AxisY = SkyServer.AppAxisY,
@@ -86,26 +94,28 @@ namespace GS.Server.SkyTelescope
                 HorizonLimit = SkySettings.AxisHzTrackingLimit,
                 HorizonStop = SkySettings.HzLimitTracking,
                 HorizonPark = SkySettings.HzLimitPark
-            });
-            Show(forecast);
+            };
         }
 
-        private void Show(LimitForecast forecast)
+        /// <summary>
+        /// A forecast in words
+        /// </summary>
+        internal static void Describe(LimitForecast forecast, string meridianPark, string horizonPark, out string headline, out string detail)
         {
             if (forecast.Outcome == LimitOutcome.None)
             {
-                Show(Text("limNone"), string.Empty, false);
+                headline = Text("limNone");
+                detail = string.Empty;
                 return;
             }
 
-            var now = DateTime.Now;
-            var end = (now + forecast.TimeLeft).ToShortTimeString();
+            var end = (DateTime.Now + forecast.TimeLeft).ToShortTimeString();
             var reached = forecast.TimeLeft == TimeSpan.Zero;
-            string detail;
+            var sets = forecast.Outcome == LimitOutcome.Sets;
             switch (forecast.Outcome)
             {
                 case LimitOutcome.Park:
-                    detail = string.Format(Text("limParks"), end, forecast.IsHorizon ? SkySettings.ParkHzLimitName : SkySettings.ParkLimitName);
+                    detail = string.Format(Text("limParks"), end, forecast.IsHorizon ? horizonPark : meridianPark);
                     break;
                 case LimitOutcome.StopTracking:
                     detail = string.Format(Text("limStops"), end);
@@ -117,20 +127,27 @@ namespace GS.Server.SkyTelescope
                     detail = reached ? Text("limWarnNow") : string.Format(Text("limWarns"), end);
                     break;
             }
+            headline = reached ? Text(sets ? "limHasSet" : "limAt")
+                : string.Format(Text(sets ? "limSetsIn" : "limTimeLeft"), Duration(forecast.TimeLeft));
+        }
 
-            if (reached)
+        private void Show(LimitForecast forecast)
+        {
+            Describe(forecast, SkySettings.ParkLimitName, SkySettings.ParkHzLimitName, out var headline, out var detail);
+            var reached = forecast.TimeLeft == TimeSpan.Zero;
+            if (reached || forecast.Outcome == LimitOutcome.None)
             {
-                Show(Text(forecast.Outcome == LimitOutcome.Sets ? "limHasSet" : "limAt"), detail, true);
+                Show(headline, detail, reached);
                 return;
             }
 
-            var headline = string.Format(Text(forecast.Outcome == LimitOutcome.Sets ? "limSetsIn" : "limTimeLeft"), Duration(forecast.TimeLeft));
+            var now = DateTime.Now;
             Show(headline, detail, false);
 
             var toMeridian = forecast.TimeToMeridian;
             MeridianText = toMeridian == null ? string.Empty
                 : string.Format(Text("limMeridian"), (now + toMeridian.Value).ToShortTimeString());
-            EndText = end;
+            EndText = (now + forecast.TimeLeft).ToShortTimeString();
             // West looking targets have crossed already and the horizon ends the bar, so it is all one colour
             var before = forecast.IsHorizon ? 1.0
                 : toMeridian == null ? 0.0
@@ -170,7 +187,7 @@ namespace GS.Server.SkyTelescope
             }
         }
 
-        private static string Duration(TimeSpan time)
+        internal static string Duration(TimeSpan time)
         {
             if (time.TotalMinutes < 1) { return Text("limUnderMinute"); }
             return time.TotalHours < 1
