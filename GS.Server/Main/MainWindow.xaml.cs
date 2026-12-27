@@ -56,7 +56,7 @@ namespace GS.Server.Main
             if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(windowRect))) return;
             win.Top = 10;
             win.Left = 10;
-            win.Height = 510;
+            win.Height = 600;
             win.Width = 850;
             win.WindowState = WindowState.Normal;
         }

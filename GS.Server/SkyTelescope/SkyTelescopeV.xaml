@@ -1239,7 +1239,11 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Row="0"
+                        <controls:LimitStatusBar Grid.Row="0"
+                                                 Grid.Column="0"
+                                                 Grid.ColumnSpan="2"
+                                                 Margin="0,2,0,8" />
+                        <StackPanel Grid.Row="1"
                                     Grid.Column="0"
                                     Orientation="Vertical">
                             <controls:RaDecGoTo x:Name="RaDecGoTo"
@@ -1252,7 +1256,7 @@
                             <controls:Backlash />
                             <controls:PPecBar />
                         </StackPanel>
-                        <StackPanel Grid.Row="0"
+                        <StackPanel Grid.Row="1"
                                     Grid.Column="1"
                                     Orientation="Horizontal">
                             <controls:StandardButtonBar />
