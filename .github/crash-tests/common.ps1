@@ -51,10 +51,15 @@ function Save-Screen([string]$name) {
   [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.X, $b.Y, 0, 0, $bmp.Size)
   $bmp.Save("$Out\$name.png")
 }
-function Test-Case([string]$name, [scriptblock]$body) {
+# "[cases 2 5]" in the commit message runs only those
+$only = if ("$env:COMMIT_MESSAGE" -match '\[cases ([\d ]+)\]') { $Matches[1] -split ' ' }
+$wrong = New-Object System.Collections.ArrayList
+function Test-Case([string]$name, [string]$expected, [scriptblock]$body) {
+  if ($only -and $only -notcontains ($name -split ' ')[0]) { return }
   Write-Host "== $name"
   $answer = try { & $body } catch { "FAILED: $($_.Exception.Message) line $($_.InvocationInfo.ScriptLineNumber)" }
   Write-Host "  -> $answer"
+  if ("$answer" -notmatch $expected) { Write-Host "  NOT AS EXPECTED: $expected"; [void]$wrong.Add($name) }
   Save-Screen ($name.Substring(0, 2).Trim())
   [void]$results.Add([pscustomobject]@{ Case = $name; Result = "$answer" })
   Kill-Driver
@@ -76,4 +81,5 @@ function Wait-MotorsStop([int]$minutes) {
 function Write-Results([string]$name) {
   $results | Format-List | Out-String -Width 300 | Tee-Object "$Out\$name.txt"
   if ($mount) { Stop-Process -Id $mount.Id -Force }
+  if ($wrong) { throw "Not as expected: $($wrong -join '; ')" }
 }

@@ -46,6 +46,7 @@ jobs:
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: .github\crash-tests\${{ matrix.driver }}.ps1 -Out "$PWD\crash"
 
       - name: Upload results
