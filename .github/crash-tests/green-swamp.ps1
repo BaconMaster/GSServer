@@ -1,140 +1,100 @@
 # Crashes GS Server in several ways while it drives the pretend mount, and compares where the
 # driver thinks the telescope points with where it really points.
-param([string]$Build, [string]$Out)
+param([string]$Out)
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
 $here = Split-Path $MyInvocation.MyCommand.Path
-$results = New-Object System.Collections.ArrayList
+$process = 'GS.Server'; $progid = 'ASCOM.GS.Sky.Telescope'
+. "$here\common.ps1"
 
-function Start-Mount {
-  if ($script:mount) { Stop-Process -Id $script:mount.Id -Force; Start-Sleep 1 }
-  $script:mount = Start-Process python "$here\fake_mount.py" -PassThru -WindowStyle Hidden
-  Start-Sleep 2
-}
-function Mount([string]$command = 'state') {
-  $c = New-Object System.Net.Sockets.TcpClient '127.0.0.1', 11881
-  $s = $c.GetStream()
-  $w = New-Object System.IO.StreamWriter $s; $w.NewLine = "`n"; $w.WriteLine($command); $w.Flush()
-  $line = (New-Object System.IO.StreamReader $s).ReadLine()
-  $c.Close()
-  $line | ConvertFrom-Json
-}
-# Home is 90, 90 in GS Server's own numbers, so this is the driver's error in degrees on each axis
-function Get-PointingError {
-  $m = Mount
-  '{0:N2}, {1:N2}' -f ($m.register[0] - $m.true[0] - 90), ($m.register[1] - $m.true[1] - 90)
+$build = "$env:RUNNER_TEMP\gsserver"
+$run = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=gsserver-release-build&per_page=1" --jq '.artifacts[0].workflow_run | "\(.id) \(.head_sha)"'
+Write-Host "Build from run $run"
+gh run download ($run -split ' ')[0] --repo $env:GITHUB_REPOSITORY --name gsserver-release-build --dir $build
+
+function Get-Node($c, [string]$name) {
+  $c.SelectSingleNode("//userSettings/GS.Server.Properties.SkyTelescope.algGermanPolar/setting[@name='$name']")
 }
 function Set-Settings([hashtable]$values) {
-  $c = [xml](Get-Content $script:path -Raw)
-  $section = 'GS.Server.Properties.SkyTelescope.algGermanPolar'
+  $c = [xml](Get-Content $path -Raw)
   foreach ($k in $values.Keys) {
-    $node = $c.SelectSingleNode("//userSettings/$section/setting[@name='$k']")
+    $node = Get-Node $c $k
     if (-not $node) {
       $node = $c.CreateElement('setting'); $node.SetAttribute('name', $k); $node.SetAttribute('serializeAs', 'String')
       [void]$node.AppendChild($c.CreateElement('value'))
-      [void]$c.SelectSingleNode("//userSettings/$section").AppendChild($node)
+      [void]$c.SelectSingleNode('//userSettings/GS.Server.Properties.SkyTelescope.algGermanPolar').AppendChild($node)
     }
     $node.SelectSingleNode('value').InnerText = $values[$k]
   }
-  $c.Save($script:path)
+  $c.Save($path)
 }
-function Get-Setting([string]$name) {
-  ([xml](Get-Content $script:path -Raw)).SelectSingleNode("//userSettings/GS.Server.Properties.SkyTelescope.algGermanPolar/setting[@name='$name']/value").InnerText
-}
-function Start-Driver { Start-Process "$Build\GS.Server.exe"; Start-Sleep 12 }
+function Get-Setting([string]$name) { (Get-Node ([xml](Get-Content $path -Raw)) $name).value }
+function Start-Driver { Start-Process "$build\GS.Server.exe"; Start-Sleep 12 }
 function Close-Driver {
-  $p = Get-Process GS.Server
+  $p = Get-Driver
   [void]$p.CloseMainWindow()
   if (-not $p.WaitForExit(30000)) { throw 'GS Server did not close' }
 }
-function Kill-Driver { Get-Process GS.Server | Stop-Process -Force; Start-Sleep 2 }
-function Connect-Driver {
-  $script:t = New-Object -ComObject ASCOM.GS.Sky.Telescope
-  $script:t.Connected = $true
-  Start-Sleep 3
-}
-function Slew-ToHourAngle([double]$ha, [double]$dec) {
-  $script:t.Tracking = $true
-  $script:t.SlewToCoordinates((($script:t.SiderealTime - $ha + 24) % 24), $dec)
-  Start-Sleep 3
-}
-function Show-State([string]$label) {
-  $m = Mount
-  $driver = 'not running'
-  if (Get-Process GS.Server -ErrorAction SilentlyContinue) {
-    try { $driver = "connected $($t.Connected), parked $($t.AtPark), at home $($t.AtHome), tracking $($t.Tracking), alt $([math]::Round($t.Altitude, 1)), pier $($t.SideOfPier)" }
-    catch { $driver = "error: $($_.Exception.Message)" }
-  }
-  Write-Host ("  {0,-38} true {1} | motors {2} | driver error {3} | {4}" -f $label, ($m.true -join ', '), ($m.arcsecPerSecond -join ', '), (Get-PointingError), $driver)
-}
-function Test-Case([string]$name, [scriptblock]$body) {
-  Write-Host "== $name"
-  $answer = try { & $body } catch { "FAILED: $($_.Exception.Message) line $($_.InvocationInfo.ScriptLineNumber)" }
-  Write-Host "  -> $answer"
-  [void]$results.Add([pscustomobject]@{ Case = $name; Result = "$answer" })
-  Get-Process GS.Server -ErrorAction SilentlyContinue | Stop-Process -Force
-  Start-Sleep 1
-}
-# A new night: mount at home, driver not parked
+# A new night: the mount is at home and the driver does not think it is parked
 function New-Night([hashtable]$settings = @{}) {
   Start-Mount
   $all = @{ Mount = 'SkyWatcher'; Port = '127.0.0.1:11880'; AtPark = 'False'; HomeWarning = 'False'; Latitude = '40'; Longitude = '-100'
-            LimitTracking = 'False'; LimitPark = 'False'; HourAngleLimit = '15'; AxisTrackingLimit = '0'; AutoTrack = 'False' }
+            LimitTracking = 'False'; LimitPark = 'False'; HourAngleLimit = '15'; AxisTrackingLimit = '0'; AutoTrack = 'False'; SyncLimitOn = 'True' }
   foreach ($k in $settings.Keys) { $all[$k] = $settings[$k] }
   Set-Settings $all
 }
+function Start-Night([hashtable]$settings = @{}, [double]$ha = -2) {
+  New-Night $settings; Start-Driver; Connect-Driver; Set-Zero
+  Slew-ToHourAngle $ha 30
+  Show-State 'on target'
+}
+function Lose-Power { [void](Ask-Mount 'off'); Kill-Driver; [void](Ask-Mount 'on') }
 
-Start-Process "$Build\GS.Server.exe" /register -Wait
-Start-Process "$Build\GS.Server.exe"
-Start-Sleep 15
+Start-Process "$build\GS.Server.exe" /register -Wait
+Start-Driver
 Close-Driver
 $path = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter user.config -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -match 'GS' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-Copy-Item $path "$Out\user.config.first.xml"
+Write-Host "Limits out of the box: LimitTracking $(Get-Setting LimitTracking), LimitPark $(Get-Setting LimitPark), HourAngleLimit $(Get-Setting HourAngleLimit), AxisTrackingLimit $(Get-Setting AxisTrackingLimit)"
 
 Test-Case '1 Driver killed while tracking, mount keeps power' {
-  New-Night; Start-Driver; Connect-Driver
-  Show-State 'connected at home'
-  Slew-ToHourAngle -2 30
-  Show-State 'on target'
+  Start-Night
   Kill-Driver
-  Show-State 'driver just killed'
-  Start-Sleep 60
-  Show-State 'one minute later'
-  $moving = (Mount).arcsecPerSecond[0]
-  Start-Driver
-  Show-State 'driver open, not connected'
-  Connect-Driver
+  Start-Sleep 30
+  Show-State 'half a minute without a driver'
+  $moving = (Ask-Mount).arcsecPerSecond[0]
+  Start-Driver; Connect-Driver
   Show-State 'connected again'
-  "mount kept moving at $moving arcsec/s without a driver; error after reconnecting $(Get-PointingError); tracking $($t.Tracking)"
+  $e = Get-PointingError
+  Park-Driver
+  Show-State 'parked'
+  "mount kept moving at $moving arcsec/s without a driver; error after reconnecting $e; park ended $((Ask-Mount).true -join ', ') from home"
 }
 
-Test-Case '2 As 1, but the driver was closed while parked the night before' {
-  New-Night; Start-Driver; Connect-Driver
-  Slew-ToHourAngle -2 30
-  $t.Park(); while ($t.Slewing) { Start-Sleep 1 }; Start-Sleep 2
-  Show-State 'parked'
+Test-Case '2 As 1, after a night that ended parked' {
+  Start-Night
+  Park-Driver
   $t.Connected = $false; Close-Driver
-  Write-Host "  AtPark in the settings file: $(Get-Setting AtPark)"
-  Start-Driver; Connect-Driver
-  Show-State 'next evening'
-  $t.Unpark()
+  Write-Host "  AtPark in the settings file after closing: $(Get-Setting AtPark)"
+  Start-Driver; Connect-Driver; $t.Unpark()
   Slew-ToHourAngle -2 30
-  Show-State 'on target'
+  Show-State 'next evening, on target'
   Write-Host "  AtPark in the settings file while imaging: $(Get-Setting AtPark)"
   Kill-Driver
   Start-Driver; Connect-Driver
   Show-State 'connected again after the crash'
-  "error after reconnecting $(Get-PointingError); parked $($t.AtPark)"
+  $e = Get-PointingError; $p = $t.AtPark
+  if ($t.AtPark) { $t.Unpark() }
+  Slew-ToHourAngle -2 30
+  Show-State 'slewed to the same target'
+  "error after reconnecting $e; parked $p; error is still $(Get-PointingError) after a slew"
 }
 
 Test-Case '3 Mount loses power while tracking, driver stays open' {
-  New-Night; Start-Driver; Connect-Driver
-  Slew-ToHourAngle -2 30
-  Show-State 'on target'
-  [void](Mount 'off'); Start-Sleep 20
+  Start-Night
+  [void](Ask-Mount 'off'); Start-Sleep 20
   Show-State 'power off'
-  [void](Mount 'on'); Start-Sleep 20
+  [void](Ask-Mount 'on'); Start-Sleep 10
   Show-State 'power back'
   try { $t.Connected = $false } catch { Write-Host "  disconnect: $($_.Exception.Message)" }
   Start-Sleep 2; $t.Connected = $true; Start-Sleep 3
@@ -143,62 +103,54 @@ Test-Case '3 Mount loses power while tracking, driver stays open' {
 }
 
 Test-Case '4 Everything loses power while tracking' {
-  New-Night; Start-Driver; Connect-Driver
-  Slew-ToHourAngle -2 30
-  Show-State 'on target'
-  [void](Mount 'off'); Kill-Driver; [void](Mount 'on')
-  Start-Driver; Connect-Driver
+  Start-Night
+  Lose-Power; Start-Driver; Connect-Driver
   Show-State 'connected again'
-  $e = Get-PointingError
+  $e = Get-PointingError; $h = $t.AtHome
   Slew-ToHourAngle -2 30
-  Show-State 'after a slew to the same target'
-  "error after reconnecting $e; says at home $($t.AtHome); a new slew ends with the scope at $((Mount).true -join ', ') from home"
+  Show-State 'slewed to the same target'
+  "error after reconnecting $e; says at home $h; a new slew leaves the scope $((Ask-Mount).true -join ', ') from home"
 }
 
 Test-Case '5 Everything loses power while parked' {
-  New-Night; Start-Driver; Connect-Driver
-  Slew-ToHourAngle -2 30
-  $t.Park(); while ($t.Slewing) { Start-Sleep 1 }; Start-Sleep 2
+  Start-Night
+  Park-Driver
   Show-State 'parked'
-  Write-Host "  AtPark in the settings file: $(Get-Setting AtPark)"
-  [void](Mount 'off'); Kill-Driver; [void](Mount 'on')
-  Start-Driver; Connect-Driver
+  Lose-Power; Start-Driver; Connect-Driver
   Show-State 'connected again'
   "error after reconnecting $(Get-PointingError); parked $($t.AtPark)"
 }
 
+# A plate solve says where the scope points. The sky has turned, the hour angle has not.
+foreach ($case in @(@('8', 'True', -2, 0), @('9', 'False', -2, 0), @('10', 'False', -0.01, 100))) {
+  Test-Case "$($case[0]) Solve and sync after 4, sync limit $($case[1]), $(if ($case[3]) { 'past the meridian and not flipped' } else { 'before the meridian' })" {
+    Start-Night @{ SyncLimitOn = $case[1] } $case[2]
+    Start-Sleep $case[3]
+    $ha = $t.SiderealTime - $t.RightAscension; $dec = $t.Declination
+    Show-State 'just before the power cut'
+    Lose-Power; Start-Driver; Connect-Driver
+    $t.Tracking = $true
+    try { $t.SyncToCoordinates((($t.SiderealTime - $ha + 24) % 24), $dec); $said = 'accepted' } catch { $said = "refused ($($_.Exception.Message))" }
+    Start-Sleep 3
+    Show-State 'after the sync'
+    "sync $said; error $(Get-PointingError)"
+  }
+}
+
 foreach ($stop in 'True', 'False') {
   Test-Case "6 Meridian limit, stop tracking = $stop" {
-    New-Night @{ HourAngleLimit = '0'; LimitTracking = $stop }
-    Start-Driver; Connect-Driver
-    Slew-ToHourAngle -0.02 30
-    Show-State 'just before the limit'
-    Start-Sleep 180
-    Show-State 'three minutes later'
-    "motors at $((Mount).arcsecPerSecond -join ', ') arcsec/s; driver tracking $($t.Tracking)"
+    Start-Night @{ HourAngleLimit = '0'; LimitTracking = $stop } -0.01
+    Start-Sleep 90
+    Show-State 'a minute and a half later'
+    "motors at $((Ask-Mount).arcsecPerSecond -join ', ') arcsec/s; driver tracking $($t.Tracking)"
   }
 }
 
-# N.I.N.A. starts the driver itself. This one plays N.I.N.A.: it is killed without disconnecting.
 Test-Case '7 The program using the driver is killed' {
-  New-Night
-  $client = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', @'
-$t = New-Object -ComObject ASCOM.GS.Sky.Telescope; $t.Connected = $true; Start-Sleep 5
-$t.Tracking = $true; $t.SlewToCoordinates((($t.SiderealTime + 2) % 24), 30); Start-Sleep 9999
-'@
-  Start-Sleep 75
-  Write-Host "  before: $((Mount) | ConvertTo-Json -Compress), driver running $([bool](Get-Process GS.Server -ErrorAction SilentlyContinue))"
+  New-Night; Start-Client
+  Write-Host "  before: $((Ask-Mount) | ConvertTo-Json -Compress)"
   Stop-Process -Id $client.Id -Force
-  $clock = [Diagnostics.Stopwatch]::StartNew()
-  $stopped = 'motors still running after 15 minutes'
-  while ($clock.Elapsed.TotalMinutes -lt 15) {
-    Start-Sleep 5
-    if ((Mount).arcsecPerSecond[0] -eq 0) { $stopped = "motors stopped after $([int]$clock.Elapsed.TotalSeconds) s"; break }
-  }
-  Start-Sleep 5
-  "$stopped; driver running $([bool](Get-Process GS.Server -ErrorAction SilentlyContinue)); error $(Get-PointingError)"
+  "$(Wait-MotorsStop 15); driver running $([bool](Get-Driver))"
 }
 
-$results | Format-Table -Wrap -AutoSize | Out-String -Width 200 | Tee-Object "$Out\green-swamp.txt"
-Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Recurse -Filter '*.txt' -ErrorAction SilentlyContinue | Where-Object FullName -match 'GSServer' | Copy-Item -Destination $Out
-if ($mount) { Stop-Process -Id $mount.Id -Force }
+Write-Results 'green-swamp'
