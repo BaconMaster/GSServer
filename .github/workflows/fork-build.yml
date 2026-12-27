@@ -6,6 +6,7 @@ name: Fork build
 on:
   push:
     branches-ignore: [ master ]
+    paths-ignore: [ ".github/crash-tests/**", ".github/workflows/crash-tests.yml" ]
   # Tests a branch meant for the original project, which has none of these files itself
   workflow_dispatch:
     inputs:

@@ -807,6 +807,8 @@ namespace GS.Server.SkyTelescope
                 if (_atPark == value) return;
                 _atPark = value;
                 Properties.SkyTelescope.Default.AtPark = value;
+                // Saved at once: after a crash an old value would set the axes to the park position wherever the mount is
+                Properties.SkyTelescope.Default.Save();
                 LogSetting(MethodBase.GetCurrentMethod()?.Name, $"{value}");
                 OnStaticPropertyChanged();
             }

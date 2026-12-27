@@ -1,0 +1,59 @@
+# Kills the mount driver and cuts the power of a pretend mount, see .github/crash-tests.
+# Uses the newest build that Fork build has made, so it does not build anything itself.
+
+name: Crash tests
+
+on:
+  push:
+    paths: [ ".github/crash-tests/**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  crash:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: [ green-swamp, eqmod ]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Was this driver's test changed?
+        id: changed
+        shell: bash
+        run: |
+          git fetch -q --depth 1 origin ${{ github.event.before }} || { echo run=true >> $GITHUB_OUTPUT; exit 0; }
+          if git diff --name-only ${{ github.event.before }} HEAD | grep -qE 'crash-tests/(${{ matrix.driver }}|common|fake_mount)'; then echo run=true; else echo run=false; fi >> $GITHUB_OUTPUT
+
+      - name: Install ASCOM Platform
+        if: steps.changed.outputs.run == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo ASCOMInitiative/ASCOMPlatform --pattern '*.exe' --dir ascom
+          $exe = Get-ChildItem ascom -Filter *.exe | Sort-Object Length -Descending | Select-Object -First 1
+          $p = Start-Process $exe.FullName '/s' -PassThru
+          if (-not $p.WaitForExit(420000)) { throw 'ASCOM install did not finish' }
+
+      - name: Crash it
+        if: steps.changed.outputs.run == 'true'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: .github\crash-tests\${{ matrix.driver }}.ps1 -Out "$PWD\crash"
+
+      - name: Upload results
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crash-${{ matrix.driver }}
+          path: crash
+          if-no-files-found: ignore
+          retention-days: 30
