@@ -836,7 +836,8 @@ namespace GS.Server.Main
             get
             {
                 var accentBrush = new SolidColorBrush(Colors.Transparent);
-                if (MountType == MountType.Simulator)
+                // In night mode the title would not stand out from the simulator color
+                if (MountType == MountType.Simulator && !Settings.Settings.NightMode)
                 {
                     if (!string.IsNullOrEmpty(Settings.Settings.AccentColor))
                     {
@@ -865,6 +866,29 @@ namespace GS.Server.Main
                 _topMost = value;
                 OnPropertyChanged();
             }
+        }
+
+        private ICommand _nightModeCommand;
+        public ICommand NightModeCommand
+        {
+            get
+            {
+                var command = _nightModeCommand;
+                if (command != null)
+                {
+                    return command;
+                }
+
+                return _nightModeCommand = new RelayCommand(
+                    param => ToggleNightMode()
+                );
+            }
+        }
+        private void ToggleNightMode()
+        {
+            Settings.Settings.NightMode = !Settings.Settings.NightMode;
+            NightMode.Apply();
+            OnPropertyChanged(nameof(MountTypeColor));
         }
 
         private ICommand _minimizeWindowCommand;

@@ -52,6 +52,21 @@
                     <Button Width="30"
                             Height="30"
                             VerticalAlignment="Center"
+                            AutomationProperties.Name="{StaticResource titleNightMode}"
+                            Background="{x:Null}"
+                            BorderBrush="{x:Null}"
+                            Command="{Binding NightModeCommand}"
+                            Style="{StaticResource MaterialDesignFloatingActionMiniAccentButton}"
+                            ToolTip="{StaticResource titleNightMode}">
+                        <md:PackIcon Width="22"
+                                     Height="22"
+                                     VerticalAlignment="Center"
+                                     Foreground="{StaticResource PrimaryHueLightBrush}"
+                                     Kind="WeatherNight" />
+                    </Button>
+                    <Button Width="30"
+                            Height="30"
+                            VerticalAlignment="Center"
                             Background="{x:Null}"
                             BorderBrush="{x:Null}"
                             Command="{Binding MinimizeWindowCommand}"

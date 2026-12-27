@@ -115,6 +115,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resources\Orion.png" />
+    <Resource Include="Resources\NightMode.ps" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Models\compassN.png">

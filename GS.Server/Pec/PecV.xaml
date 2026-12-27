@@ -35,7 +35,7 @@
                             <Label VerticalAlignment="Bottom" HorizontalAlignment="Center" Content="Create debug file" />
                         </StackPanel>
                     </StackPanel>
-                    <Border Margin="10,15,10,0" CornerRadius="5" BorderThickness="2" BorderBrush="DimGray" Background="{StaticResource MaterialDesignToolBarBackground}">
+                    <Border Margin="10,15,10,0" CornerRadius="5" BorderThickness="2" BorderBrush="DimGray" Background="{DynamicResource MaterialDesignToolBarBackground}">
                         <Grid IsEnabled="{Binding IsMountRunning}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>

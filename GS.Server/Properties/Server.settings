@@ -62,6 +62,9 @@
     <Setting Name="DarkTheme" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="NightMode" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="PrimaryColor" Type="System.String" Scope="User">
       <Value Profile="(Default)">grey</Value>
     </Setting>

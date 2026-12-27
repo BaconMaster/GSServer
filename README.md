@@ -31,6 +31,7 @@ GS Server is SkyWatcher ASCOM telescope driver for use with astronomy software a
 * Multiple park positions
 * Full and half current tracking for battery power source
 * Theme support with primary and secondary colors
+* Red night mode for every window, turned on and off from the title bar
 * Anti-Backlash for hand controller
 * Support hibernation and sleep modes
 
