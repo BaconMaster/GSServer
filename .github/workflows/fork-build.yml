@@ -6,7 +6,15 @@ name: Fork build
 on:
   push:
     branches-ignore: [ master ]
+  # Tests a branch meant for the original project, which has none of these files itself
   workflow_dispatch:
+    inputs:
+      source:
+        description: Branch to build, empty for this one
+        default: ''
+      parts:
+        description: Parts to test, from limits, night, window
+        default: limits,night,window
 
 permissions:
   contents: read
@@ -20,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source || github.sha }}
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3
@@ -29,6 +39,7 @@ jobs:
 
       # Keeps the compiled shader in step with its source, which MSBuild does not do
       - name: Compile the night mode shader
+        if: hashFiles('GS.Server/Resources/NightMode.fx') != ''
         shell: pwsh
         run: |
           $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter fxc.exe | Where-Object FullName -match '\\x64\\' | Sort-Object FullName | Select-Object -Last 1
@@ -37,6 +48,7 @@ jobs:
           if ($LASTEXITCODE) { throw "Shader failed ($LASTEXITCODE)" }
 
       - name: Upload the compiled shader
+        if: hashFiles('GS.Server/Resources/NightMode.fx') != ''
         uses: actions/upload-artifact@v7
         with:
           name: night-mode-shader
@@ -90,7 +102,7 @@ jobs:
 
       - name: Take screenshots
         shell: powershell
-        run: .github\scripts\screenshot.ps1 -Build "$PWD\build" -Out "$PWD\shots"
+        run: .github\scripts\screenshot.ps1 -Build "$PWD\build" -Out "$PWD\shots" -Parts "${{ inputs.parts || 'limits,night,window' }}"
 
       - name: Upload screenshots
         if: always()

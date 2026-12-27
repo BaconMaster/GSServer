@@ -1,5 +1,5 @@
 # Runs the built GS Server on its simulator, slews through its ASCOM driver and takes pictures of the window.
-param([string]$Build, [string]$Out)
+param([string]$Build, [string]$Out, [string]$Parts = 'limits,night,window')
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Out | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -160,6 +160,7 @@ try {
     $n++
   }
 
+  if ($Parts -match 'night') {
   # Night mode, started from the light theme because that has the most to hide
   Click (Find-Element 'Red night mode')
   [void][Mouse]::SetCursorPos(0, 0)
@@ -181,12 +182,14 @@ try {
   # The open dialog would swallow a mouse click
   (Find-Element 'Red night mode').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Save-Picture 'night-7-off-again'
+  }
 
   $t.Tracking = $false
   Save-Picture "$n-not-tracking"
   $t.Connected = $false
   [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($t)
 
+  if ($Parts -match 'night') {
   # Starting with night mode on must not flash: compare quick pictures with the empty desktop
   $r = (Get-Window).Current.BoundingRectangle
   (Find-Element 'Red night mode').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -200,7 +203,9 @@ try {
   Write-Host "start: $worst"
   Save-Picture 'night-9-started'
   if ($worst -notmatch '^0 ') { $notRed += 'start' }
+  }
 
+  if ($Parts -match 'window') {
   # Closed maximized it must reopen maximized, and go back to the same place and size after that
   $before = Get-Place
   Write-Host "place at first: $before"
@@ -243,6 +248,7 @@ try {
   $place = Get-Place
   Write-Host "place after another restart: $place"
   if ($place -ne 'Normal 0,0,850,600') { throw 'The corrected place was not kept' }
+  }
   if ($notRed) { throw "Not all red: $($notRed -join ', ')" }
 }
 catch {
