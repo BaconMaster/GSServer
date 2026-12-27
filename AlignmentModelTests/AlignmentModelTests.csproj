@@ -247,6 +247,7 @@
   <ItemGroup>
     <Compile Include="AlignmentDisabledTests.cs" />
     <Compile Include="MountClockTests.cs" />
+    <Compile Include="MountMotionTests.cs" />
     <Compile Include="SerialResyncTests.cs" />
     <Compile Include="PositionTimeTests.cs" />
     <Compile Include="MountClockTests.cs" />
