@@ -173,7 +173,11 @@ try {
     Save-Picture "page-$name"
     $text
   }
-  $invoke = [System.Windows.Automation.InvokePattern]::Pattern
+  # A choice and the text inside it have the same name
+  function Find-Choice([string]$name, [int]$index) {
+    $type = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::RadioButton)
+    @((Get-Window).FindAll('Descendants', $type) | Where-Object { $_.Current.Name -eq $name -and -not $_.Current.IsOffscreen })[$index]
+  }
   Click (Find-Element 'Change limits')
   Save-Picture 'page-1-open'
   Click (Find-Element 'Only warn')
@@ -185,8 +189,8 @@ try {
   $text = Wait-Test 'stop-and-park'
   if ($text -notmatch 'Passed: tracking stopped at 20\.0.*past the meridian' -or $text -notmatch 'Passed: it parked at Default from 1[45]\.\d.*altitude') { throw 'The limits did not act as set' }
   # The other way round: park at the meridian, stop at the horizon
-  Click (Find-Element 'Park at' 0)
-  Click (Find-Element 'Stop tracking' 1)
+  Click (Find-Choice 'Park at' 0)
+  Click (Find-Choice 'Stop tracking' 1)
   Click (Find-Element 'Save and test')
   $text = Wait-Test 'park-and-stop'
   if ($text -notmatch 'Passed: it parked at Default from (19\.9|20\.0).*past the meridian' -or $text -notmatch 'Passed: tracking stopped at 1[45]\.\d.*altitude') { throw 'The swapped limits did not act as set' }

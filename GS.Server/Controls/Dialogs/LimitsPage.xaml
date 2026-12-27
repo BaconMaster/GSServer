@@ -31,7 +31,7 @@
                       Content="{StaticResource limpOn}"
                       DockPanel.Dock="Right"
                       IsChecked="{Binding LimitsOn, Mode=TwoWay}"
-                      Style="{StaticResource MaterialDesignCheckBox}" />
+                      Style="{StaticResource MaterialDesignAccentCheckBox}" />
         </DockPanel>
         <Grid Margin="0,8,0,0" IsEnabled="{Binding CanEdit}">
             <Grid.ColumnDefinitions>
@@ -58,18 +58,18 @@
                              Content="{StaticResource limpWarn}"
                              GroupName="LimitsPageMeridian"
                              IsChecked="{Binding MeridianWarn, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                     <RadioButton Margin="0,4,0,0"
                              Content="{StaticResource limpStop}"
                              GroupName="LimitsPageMeridian"
                              IsChecked="{Binding MeridianStop, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Margin="0,4,0,0"
                              Content="{StaticResource limpPark}"
                              GroupName="LimitsPageMeridian"
                              IsChecked="{Binding MeridianParks, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                         <ComboBox Width="110"
                               Margin="8,0,2,0"
                               VerticalAlignment="Center"
@@ -111,18 +111,18 @@
                              Content="{StaticResource limpNothing}"
                              GroupName="LimitsPageHorizon"
                              IsChecked="{Binding HorizonNothing, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                     <RadioButton Margin="0,4,0,0"
                              Content="{StaticResource limpStop}"
                              GroupName="LimitsPageHorizon"
                              IsChecked="{Binding HorizonStop, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Margin="0,4,0,0"
                              Content="{StaticResource limpPark}"
                              GroupName="LimitsPageHorizon"
                              IsChecked="{Binding HorizonParks, Mode=TwoWay}"
-                             Style="{StaticResource MaterialDesignRadioButton}" />
+                             Style="{StaticResource MaterialDesignAccentRadioButton}" />
                         <ComboBox Width="110"
                               Margin="8,0,2,0"
                               VerticalAlignment="Center"
@@ -131,7 +131,7 @@
                               SelectedItem="{Binding HorizonPark, Mode=TwoWay}"
                               Style="{StaticResource MaterialDesignComboBox}" />
                     </StackPanel>
-                    <CheckBox Margin="0,12,0,0" IsChecked="{Binding RefuseLowSlews, Mode=TwoWay}" Style="{StaticResource MaterialDesignCheckBox}">
+                    <CheckBox Margin="0,12,0,0" IsChecked="{Binding RefuseLowSlews, Mode=TwoWay}" Style="{StaticResource MaterialDesignAccentCheckBox}">
                         <TextBlock Style="{StaticResource Wrapped}" Text="{StaticResource limpRefuse}" />
                     </CheckBox>
                 </StackPanel>

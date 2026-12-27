@@ -896,10 +896,10 @@ along with this program.  If not, see<https://www.gnu.org/licenses/> .
     <system:String x:Key="limpOn">Limits are on</system:String>
     <system:String x:Key="limpMeridian">Past the meridian</system:String>
     <system:String x:Key="limpMeridianWhy">Keeps the scope from tracking into the tripod or pier.</system:String>
-    <system:String x:Key="limpFlipLabel">Warn, and allow flips, up to</system:String>
-    <system:String x:Key="limpDegreesPast">° from the meridian</system:String>
-    <system:String x:Key="limpThen">Then</system:String>
-    <system:String x:Key="limpLater">° later</system:String>
+    <system:String x:Key="limpFlipLabel">Warn and allow flips up to</system:String>
+    <system:String x:Key="limpDegreesPast">° past it</system:String>
+    <system:String x:Key="limpThen">Do that</system:String>
+    <system:String x:Key="limpLater">° after the warning</system:String>
     <system:String x:Key="limpWarn">Only warn</system:String>
     <system:String x:Key="limpStop">Stop tracking</system:String>
     <system:String x:Key="limpPark">Park at</system:String>
