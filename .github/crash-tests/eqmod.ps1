@@ -62,7 +62,7 @@ function Start-Night([hashtable]$settings = @{}, [double]$ha = -2) {
 }
 function Lose-Power { [void](Ask-Mount 'off'); Kill-Driver; [void](Ask-Mount 'on'); Start-Sleep 1 }
 
-Test-Case '1 Driver killed while tracking, mount keeps power' '.' {
+Test-Case '1 Driver killed while tracking, mount keeps power' 'error 0.00, 0.00; park ended 0.0, 0.0' {
   Start-Night
   Kill-Driver
   Start-Sleep 30
@@ -76,7 +76,7 @@ Test-Case '1 Driver killed while tracking, mount keeps power' '.' {
   "mount kept moving at $moving arcsec/s without a driver and at $m after reconnecting; error $e; park ended $((Ask-Mount).true -join ', ') from home"
 }
 
-Test-Case '2 As 1, after a night that ended parked' '.' {
+Test-Case '2 As 1, after a night that ended parked' '0.00, 0.00; parked False' {
   Start-Night
   Park-Driver; Start-Sleep 30
   Show-State 'parked'
@@ -93,7 +93,7 @@ Test-Case '2 As 1, after a night that ended parked' '.' {
   "error after reconnecting $(Get-PointingError); parked $($t.AtPark)"
 }
 
-Test-Case '4 Everything loses power while tracking' '.' {
+Test-Case '4 Everything loses power while tracking' 'leaves the scope 120' {
   Start-Night
   Lose-Power; Connect-Driver
   Show-State 'connected again'
@@ -104,7 +104,7 @@ Test-Case '4 Everything loses power while tracking' '.' {
   "error after reconnecting $e; a new slew leaves the scope $((Ask-Mount).true -join ', ') from home"
 }
 
-Test-Case '5 Everything loses power while parked' '.' {
+Test-Case '5 Everything loses power while parked' '0.00, 0.00; parked True' {
   Start-Night
   Park-Driver; Start-Sleep 30
   Show-State 'parked'
@@ -113,7 +113,7 @@ Test-Case '5 Everything loses power while parked' '.' {
   "error after reconnecting $(Get-PointingError); parked $($t.AtPark)"
 }
 
-Test-Case '8 Solve and sync after 4, before the meridian' '.' {
+Test-Case '8 Solve and sync after 4, before the meridian' 'refused' {
   Start-Night
   $ha = $t.SiderealTime - $t.RightAscension; $dec = $t.Declination
   Lose-Power; Connect-Driver
@@ -130,7 +130,7 @@ Test-Case '8 Solve and sync after 4, before the meridian' '.' {
 }
 
 foreach ($on in '1', '0') {
-  Test-Case "6 Default limits, enabled = $on" '.' {
+  Test-Case "6 Default limits, enabled = $on" $(if ($on -eq '1') { 'motors at 0' } else { 'motors at 15' }) {
     Start-Night @{ LIMIT_ENABLE = $on } -0.09
     Start-Sleep 100
     Show-State 'a while later'
@@ -138,11 +138,20 @@ foreach ($on in '1', '0') {
   }
 }
 
-Test-Case '7 The program using the driver is killed' '.' {
+Test-Case '7 The program using the driver is killed' 'still running.*driver running False' {
   New-Night; Start-Client
   Write-Host "  before: $((Ask-Mount) | ConvertTo-Json -Compress)"
   Stop-Process -Id $client.Id -Force
   "$(Wait-MotorsStop 15); driver running $([bool](Get-Driver))"
+}
+
+Test-Case '11 As 7, with a second program connected and a limit eight minutes away' 'motors stopped.*driver running True' {
+  New-Night ; Start-Client 0.22; Start-Guider
+  Write-Host "  before: $((Ask-Mount) | ConvertTo-Json -Compress)"
+  Stop-Process -Id $client.Id -Force
+  $r = "$(Wait-MotorsStop 14); driver running $([bool](Get-Driver)); scope $((Ask-Mount).true[0]) degrees from home"
+  Stop-Process -Id $guider.Id -Force
+  $r
 }
 
 Test-Case '3 Mount loses power while tracking, driver stays open' '.' {

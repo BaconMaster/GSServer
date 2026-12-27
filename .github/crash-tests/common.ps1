@@ -64,9 +64,15 @@ function Test-Case([string]$name, [string]$expected, [scriptblock]$body) {
   [void]$results.Add([pscustomobject]@{ Case = $name; Result = "$answer" })
   Kill-Driver
 }
+# Plays PHD2: only stays connected
+function Start-Guider {
+  $code = "`$t = New-Object -ComObject $progid; `$t.Connected = `$true; Start-Sleep 9999"
+  $script:guider = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $code
+  Start-Sleep 5
+}
 # Plays N.I.N.A.: connects, slews and tracks in a process of its own, which can then be killed
-function Start-Client {
-  $code = "`$t = New-Object -ComObject $progid; `$t.Connected = `$true; Start-Sleep 5; if (`$t.AtPark) { `$t.Unpark() }; `$t.Tracking = `$true; `$t.SlewToCoordinates(((`$t.SiderealTime + 2) % 24), 30); Start-Sleep 9999"
+function Start-Client([double]$before = 2) {
+  $code = "`$t = New-Object -ComObject $progid; `$t.Connected = `$true; Start-Sleep 5; if (`$t.AtPark) { `$t.Unpark() }; `$t.Tracking = `$true; `$t.SlewToCoordinates(((`$t.SiderealTime + $before) % 24), 30); Start-Sleep 9999"
   $script:client = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $code
   Start-Sleep 75
 }

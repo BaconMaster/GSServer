@@ -157,4 +157,13 @@ Test-Case '7 The program using the driver is killed' 'motors stopped' {
   "$(Wait-MotorsStop 15); driver running $([bool](Get-Driver))"
 }
 
+Test-Case '11 As 7, with a second program connected and a limit eight minutes away' 'motors stopped.*driver running True' {
+  New-Night @{ HourAngleLimit = '0'; LimitTracking = 'True' }; Start-Client 0.15; Start-Guider
+  Write-Host "  before: $((Ask-Mount) | ConvertTo-Json -Compress)"
+  Stop-Process -Id $client.Id -Force
+  $r = "$(Wait-MotorsStop 14); driver running $([bool](Get-Driver)); scope $((Ask-Mount).true[0]) degrees from home"
+  Stop-Process -Id $guider.Id -Force
+  $r
+}
+
 Write-Results 'green-swamp'
